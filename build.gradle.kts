@@ -1,0 +1,140 @@
+import org.jetbrains.intellij.platform.gradle.TestFrameworkType
+
+plugins {
+    id("java")
+    id("org.jetbrains.intellij.platform") version "2.20.1"
+}
+
+group = "br.com.gigaspace"
+version = "0.2.0"
+
+// ---------------------------------------------------------------------------------------------
+// IDE usada como SDK para compilar/testar (macOS, Windows e Linux).
+//
+// Ordem de resolucao - a primeira que existir e for 2025.3+ (build >= 253) vence:
+//   1. -PideaPath=... (ou ideaPath=... no gradle.properties)
+//   2. variavel de ambiente IDEA_HOME
+//   3. locais de instalacao padrao do SO (instalador oficial e JetBrains Toolbox)
+//   4. nenhuma encontrada (ou -PdownloadIde=true): baixa a IntelliJ IDEA $platformVersion (~1 GB,
+//      fica no cache do Gradle)
+// ---------------------------------------------------------------------------------------------
+val platformVersion = providers.gradleProperty("platformVersion").getOrElse("2025.3")
+val minBuild = 253
+
+val isMac = System.getProperty("os.name").lowercase().contains("mac")
+val isWindows = System.getProperty("os.name").lowercase().contains("windows")
+val userHome = File(System.getProperty("user.home"))
+
+/** product-info.json fica em Contents/Resources no macOS e na raiz da instalacao no Windows/Linux. */
+fun productInfo(ide: File): File =
+    if (ide.name.endsWith(".app")) File(ide, "Contents/Resources/product-info.json") else File(ide, "product-info.json")
+
+/** Build da IDE (ex.: 253 de "253.28294.334"), ou null se o diretorio nao for uma instalacao IntelliJ IDEA. */
+fun ideBuild(ide: File): Int? {
+    val info = productInfo(ide)
+    if (!info.isFile) return null
+    val text = info.readText()
+    // so Ultimate (IU): o Community nao traz o plugin EL (com.intellij.javaee.el)
+    if (!Regex("\"productCode\"\\s*:\\s*\"IU\"").containsMatchIn(text)) return null
+    return Regex("\"buildNumber\"\\s*:\\s*\"(\\d+)").find(text)?.groupValues?.get(1)?.toIntOrNull()
+}
+
+/** Build completo como lista comparavel (253.30000.1 > 253.28294.334). */
+fun ideFullBuild(ide: File): List<Int> {
+    val info = productInfo(ide)
+    if (!info.isFile) return emptyList()
+    val full = Regex("\"buildNumber\"\\s*:\\s*\"([\\d.]+)").find(info.readText())?.groupValues?.get(1) ?: return emptyList()
+    return full.split('.').mapNotNull { it.toIntOrNull() }
+}
+
+val buildComparator = Comparator<List<Int>> { a, b ->
+    (0 until maxOf(a.size, b.size)).map { (a.getOrNull(it) ?: 0).compareTo(b.getOrNull(it) ?: 0) }.firstOrNull { it != 0 } ?: 0
+}
+
+fun isUsableIde(ide: File): Boolean = (ideBuild(ide) ?: 0) >= minBuild
+
+/** O proprio diretorio, se for uma IDE, ou IDEs ate [depth] niveis abaixo dele (Toolbox aninha por canal/versao). */
+fun findIdes(dir: File, depth: Int): List<File> {
+    if (!dir.isDirectory) return emptyList()
+    if (productInfo(dir).isFile) return listOf(dir)
+    if (depth == 0) return emptyList()
+    return dir.listFiles().orEmpty().filter { it.isDirectory }.flatMap { findIdes(it, depth - 1) }
+}
+
+/** Subdiretorios de [parent] cujo nome comeca com algum dos [prefixes]. */
+fun childrenStartingWith(parent: File, vararg prefixes: String): List<File> =
+    parent.listFiles().orEmpty().filter { f -> prefixes.any { f.name.startsWith(it, ignoreCase = true) } }
+
+fun defaultIdeCandidates(): List<File> = when {
+    isMac -> listOf(File("/Applications"), File(userHome, "Applications"))
+        .flatMap { childrenStartingWith(it, "IntelliJ IDEA") }
+        .filter { it.name.endsWith(".app") }
+
+    isWindows -> listOfNotNull(
+        System.getenv("ProgramFiles")?.let { File(it, "JetBrains") },
+        System.getenv("LOCALAPPDATA")?.let { File(it, "Programs") },          // Toolbox
+        System.getenv("LOCALAPPDATA")?.let { File(it, "JetBrains/Toolbox/apps") },
+    ).flatMap { childrenStartingWith(it, "IntelliJ IDEA", "intellij-idea", "IDEA-U") }
+        .flatMap { findIdes(it, 3) }
+
+    else -> (
+        listOf(File("/opt"), File(userHome, ".local/share/JetBrains/Toolbox/apps"), File(userHome, "apps"))
+            .flatMap { childrenStartingWith(it, "idea", "intellij-idea", "IntelliJ IDEA", "IDEA-U") }
+            + listOf(File("/snap/intellij-idea-ultimate/current"), File("/snap/intellij-idea/current"))
+        ).flatMap { findIdes(it, 3) }
+}
+
+val forceDownload = providers.gradleProperty("downloadIde").map(String::toBoolean).getOrElse(false)
+
+val localIde: File? = run {
+    if (forceDownload) return@run null
+    val explicit = providers.gradleProperty("ideaPath").orNull ?: System.getenv("IDEA_HOME")
+    if (explicit != null) {
+        val f = File(explicit)
+        if (isUsableIde(f)) return@run f
+        logger.warn("ideaPath/IDEA_HOME '$explicit' nao e uma IntelliJ IDEA ${minBuild}+ - procurando nos locais padrao")
+    }
+    // a mais nova primeiro
+    defaultIdeCandidates().filter(::isUsableIde).maxWithOrNull(compareBy(buildComparator) { ideFullBuild(it) })
+}
+
+logger.lifecycle(
+    if (localIde != null) "IDE SDK: local ${localIde.absolutePath} (build ${ideBuild(localIde)})"
+    else if (forceDownload) "IDE SDK: download IntelliJ IDEA $platformVersion (-PdownloadIde=true)"
+    else "IDE SDK: download IntelliJ IDEA $platformVersion (nenhuma instalacao local ${minBuild}+ encontrada)"
+)
+
+repositories {
+    mavenCentral()
+    intellijPlatform {
+        defaultRepositories()
+    }
+}
+
+dependencies {
+    intellijPlatform {
+        if (localIde != null) local(localIde.absolutePath) else create("IU", platformVersion)
+        bundledPlugins("com.intellij.java", "com.intellij.javaee.el")
+        testFramework(TestFrameworkType.Platform)
+        testFramework(TestFrameworkType.Plugin.Java)
+    }
+    testImplementation("junit:junit:4.13.2")
+    testImplementation("org.opentest4j:opentest4j:1.3.0")
+}
+
+java {
+    toolchain {
+        languageVersion = JavaLanguageVersion.of(21)
+    }
+}
+
+intellijPlatform {
+    buildSearchableOptions = false
+    pluginConfiguration {
+        ideaVersion {
+            sinceBuild = "$minBuild"
+            // sem teto: so usa API publica, entao deve continuar funcionando nas proximas versoes
+            untilBuild = provider { null }
+        }
+    }
+}

@@ -1,0 +1,34 @@
+<idea-plugin>
+    <id>br.com.gigaspace.seam2</id>
+    <name>Seam 2 Support (GigaSpace)</name>
+    <vendor>GigaSpace</vendor>
+    <description><![CDATA[
+    Suporte leve a JBoss Seam 2.x, escrito do zero sobre API publica do IntelliJ (substitui o plugin
+    "JBoss Seam" da JetBrains, descontinuado apos a 2023.2):
+    <ul>
+      <li>Componentes Seam (<code>@Name</code>, <code>@Role</code>, <code>@Factory</code>, <code>@Out</code>,
+          <code>@DataModel</code>, <code>components.xml</code> e componentes embutidos como <code>identity</code>/<code>messages</code>)
+          resolvidos no EL: navegacao (Ctrl/Cmd+clique), autocomplete e fim dos falsos "Cannot resolve variable".</li>
+      <li>EL (<code>#{...}</code>) reconhecido em <code>*.page.xml</code>, <code>pages.xml</code> e <code>components.xml</code>.</li>
+      <li>Campos/metodos com <code>@In</code>, <code>@Out</code>, <code>@Create</code>, <code>@Observer</code>, <code>@Factory</code> etc.
+          deixam de ser marcados como "nunca usados".</li>
+      <li>Navegacao entre <code>Foo.xhtml</code> e <code>Foo.page.xml</code> (Navigate &gt; Related Symbol).</li>
+      <li>Busca de componentes Seam pelo nome em Navigate &gt; Symbol.</li>
+      <li><code>view-id</code>/<code>no-conversation-view-id</code>/<code>login-view-id</code> dos <code>*.page.xml</code> e
+          <code>pages.xml</code> viram link para o <code>.xhtml</code> (Ctrl/Cmd+clique, autocomplete, erro se nao existir).</li>
+    </ul>
+    ]]></description>
+
+    <depends>com.intellij.modules.platform</depends>
+    <depends>com.intellij.java</depends>
+    <depends>com.intellij.javaee.el</depends>
+
+    <extensions defaultExtensionNs="com.intellij">
+        <javaee.el.implicitVariablesProvider implementation="br.com.gigaspace.intellij.seam.SeamElVariablesProvider"/>
+        <multiHostInjector implementation="br.com.gigaspace.intellij.seam.SeamXmlElInjector"/>
+        <implicitUsageProvider implementation="br.com.gigaspace.intellij.seam.SeamImplicitUsageProvider"/>
+        <gotoRelatedProvider implementation="br.com.gigaspace.intellij.seam.SeamPagePairGotoRelatedProvider"/>
+        <gotoSymbolContributor implementation="br.com.gigaspace.intellij.seam.SeamComponentSymbolContributor"/>
+        <psi.referenceContributor language="XML" implementation="br.com.gigaspace.intellij.seam.SeamViewIdReferenceContributor"/>
+    </extensions>
+</idea-plugin>

@@ -1,0 +1,15 @@
+# Copie para gradle.properties (neste diretorio) ou para ~/.gradle/gradle.properties
+# (%USERPROFILE%\.gradle\gradle.properties no Windows) SO se a deteccao automatica da IDE nao funcionar.
+# Use "/" (ou "\\") nos caminhos do Windows.
+
+# --- caminho da IntelliJ IDEA 2025.3+ usada como SDK (escolha UM) ---
+# macOS:
+#ideaPath=/Applications/IntelliJ IDEA.app
+# Windows:
+#ideaPath=C:/Program Files/JetBrains/IntelliJ IDEA 2025.3
+# Linux:
+#ideaPath=/opt/idea-IU-253.28294.334
+
+# --- ou ignore qualquer IDE local e baixe a versao abaixo (~1 GB na 1a vez; util em CI) ---
+#downloadIde=true
+#platformVersion=2025.3
