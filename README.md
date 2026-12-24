@@ -9,6 +9,15 @@ que ele usa mudaram de assinatura ou foram removidas.
 - **Pacote:** `br.com.gigaspace.intellij.seam`
 - **ID do plugin:** `br.com.gigaspace.seam2`
 
+## Download
+
+**[⬇ Baixar a versão mais recente](https://github.com/leulima/seam2-intellij-plugin/releases/latest)**: na página
+da release, baixe o arquivo `seam2-intellij-plugin-<versão>.zip` em *Assets*. Não descompacte, a IDE instala o
+`.zip` direto (veja [Instalação](#instalação)).
+
+O mesmo `.zip` serve para macOS, Windows e Linux. Versões anteriores ficam em
+[Releases](https://github.com/leulima/seam2-intellij-plugin/releases).
+
 ## Recursos
 
 | Recurso | Onde |
@@ -90,7 +99,9 @@ funcionando quando o repositório é clonado em outro SO.
 ## Instalação
 
 1. Desative ou remova o plugin antigo "JBoss Seam" (`com.intellij.seam`), se estiver instalado.
-2. *Settings › Plugins › ⚙ › Install Plugin from Disk…* e selecione o `.zip` de `build/distributions/`.
+2. *Settings › Plugins › ⚙ › Install Plugin from Disk…* e selecione o `.zip` baixado da
+   [última release](https://github.com/leulima/seam2-intellij-plugin/releases/latest), ou o gerado pelo build em
+   `build/distributions/`. Reinicie a IDE se ela pedir.
 3. Para os facelets `.xhtml`, os plugins JSF e EJB (Marketplace) precisam estar instalados e o módulo precisa ter
    facet JSF. Os descritores `.page.xml`/`pages.xml`/`components.xml` não dependem disso.
 
