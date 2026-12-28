@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Gerado por ./gradlew updatePluginsXml (roda junto com buildPlugin). Nao edite a mao. -->
+<plugins>
+    <plugin id="br.com.gigaspace.seam2" url="https://github.com/leulima/seam2-intellij-plugin/releases/download/v0.2.0/seam2-intellij-plugin-0.2.0.zip" version="0.2.0">
+        <idea-version since-build="253"/>
+    </plugin>
+</plugins>

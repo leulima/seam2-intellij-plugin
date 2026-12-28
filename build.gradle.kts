@@ -138,3 +138,47 @@ intellijPlatform {
         }
     }
 }
+
+// ---------------------------------------------------------------------------------------------
+// Repositorio de plugins proprio: gera updatePlugins.xml na raiz do projeto, apontando para o .zip
+// da release do GitHub (tag v<versao>). A IDE le esse arquivo pela URL raw (cadastrada em
+// Settings > Plugins > Manage Plugin Repositories) e oferece a atualizacao sozinha.
+// Roda junto com o buildPlugin. Faca commit/push do XML so depois de publicar a release, senao a
+// IDE oferece uma versao cujo .zip ainda nao existe.
+// ---------------------------------------------------------------------------------------------
+val githubRepo = "leulima/seam2-intellij-plugin"
+
+val updatePluginsXml by tasks.registering {
+    group = "intellij platform"
+    description = "Gera updatePlugins.xml (repositorio de plugins proprio) para a versao atual."
+
+    val pluginId = "br.com.gigaspace.seam2"
+    val pluginVersion = project.version.toString()
+    val zipName = "${project.name}-$pluginVersion.zip"
+    val zipUrl = "https://github.com/$githubRepo/releases/download/v$pluginVersion/$zipName"
+    val since = minBuild.toString()
+    val outFile = layout.projectDirectory.file("updatePlugins.xml")
+
+    inputs.property("pluginVersion", pluginVersion)
+    inputs.property("zipUrl", zipUrl)
+    inputs.property("sinceBuild", since)
+    outputs.file(outFile)
+
+    doLast {
+        outFile.asFile.writeText(
+            """
+            |<?xml version="1.0" encoding="UTF-8"?>
+            |<!-- Gerado por ./gradlew updatePluginsXml (roda junto com buildPlugin). Nao edite a mao. -->
+            |<plugins>
+            |    <plugin id="$pluginId" url="$zipUrl" version="$pluginVersion">
+            |        <idea-version since-build="$since"/>
+            |    </plugin>
+            |</plugins>
+            |""".trimMargin()
+        )
+    }
+}
+
+tasks.named("buildPlugin") {
+    finalizedBy(updatePluginsXml)
+}

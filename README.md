@@ -105,6 +105,27 @@ funcionando quando o repositório é clonado em outro SO.
 3. Para os facelets `.xhtml`, os plugins JSF e EJB (Marketplace) precisam estar instalados e o módulo precisa ter
    facet JSF. Os descritores `.page.xml`/`pages.xml`/`components.xml` não dependem disso.
 
+### Atualizações automáticas
+
+Instalado só pelo `.zip`, o plugin não recebe atualizações, e a IDE avisa "Cannot update plugin. Choose where it
+was installed from to receive updates". Para a IDE atualizar o plugin sozinha, cadastre o repositório de plugins
+do projeto:
+
+1. *Settings › Plugins › ⚙ › Manage Plugin Repositories…* e adicione
+   `https://raw.githubusercontent.com/leulima/seam2-intellij-plugin/main/updatePlugins.xml`.
+2. No aviso do plugin, escolha esse repositório como origem.
+
+A partir daí, as versões novas aparecem em *Plugins › Updates* como as de qualquer outro plugin.
+
+### Publicando uma versão nova
+
+1. Suba `version` no `build.gradle.kts` e rode `gradlew test buildPlugin`. O `buildPlugin` também regenera o
+   `updatePlugins.xml` na raiz, que aponta para `releases/download/v<versão>/seam2-intellij-plugin-<versão>.zip`.
+   Para gerar só o XML, use `gradlew updatePluginsXml`.
+2. Crie a release com a tag `v<versão>` e anexe o `.zip` de `build/distributions/`.
+3. Só então faça commit e push do `updatePlugins.xml` na `main`. Se fizer antes, a IDE oferece uma versão cujo
+   `.zip` ainda não existe.
+
 ## Compatibilidade
 
 Verificado com o [IntelliJ Plugin Verifier](https://github.com/JetBrains/intellij-plugin-verifier) contra

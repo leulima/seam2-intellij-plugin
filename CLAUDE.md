@@ -32,6 +32,9 @@ Projeto consumidor principal: `../c4-app` (Seam 2.2, JSF/RichFaces, ~158 classes
 ```
 
 - O zip sai em `build/distributions/`.
+- O `buildPlugin` termina com a task `updatePluginsXml`, que regenera o `updatePlugins.xml` na raiz. É o
+  repositório de plugins próprio, lido pela IDE via URL raw do GitHub e apontando para o `.zip` da release
+  `v<versão>`. O XML é versionado, mas só deve ir para a `main` depois que a release existir.
 - Usa o IntelliJ Platform Gradle Plugin 2.x e o Gradle 9.2 (wrapper).
 - A IDE usada como SDK é resolvida em `build.gradle.kts`, nesta ordem: `-PideaPath`, `IDEA_HOME`, locais padrão
   de cada SO (instalador e Toolbox, a mais nova vence) e, por último, download da IU 2025.3 (`-PdownloadIde=true`
