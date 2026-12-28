@@ -11,7 +11,10 @@ version = "0.2.0"
 // ---------------------------------------------------------------------------------------------
 // IDE usada como SDK para compilar/testar (macOS, Windows e Linux).
 //
-// Ordem de resolucao - a primeira que existir e for 2025.3+ (build >= 253) vence:
+// Ordem de resolucao - a primeira que existir, for 2025.3+ (build >= 253) e tiver JBR ate o Java do
+// toolchain ($javaVersion) vence. IDEs mais novas (2026.x, JBR 25) ficam de fora: a plataforma delas
+// e compilada para Java 25, o javac 21 nao le essas classes, e compilar com JDK 25 tiraria o
+// suporte a 2025.3.
 //   1. -PideaPath=... (ou ideaPath=... no gradle.properties)
 //   2. variavel de ambiente IDEA_HOME
 //   3. locais de instalacao padrao do SO (instalador oficial e JetBrains Toolbox)
@@ -20,6 +23,7 @@ version = "0.2.0"
 // ---------------------------------------------------------------------------------------------
 val platformVersion = providers.gradleProperty("platformVersion").getOrElse("2025.3")
 val minBuild = 253
+val javaVersion = 21
 
 val isMac = System.getProperty("os.name").lowercase().contains("mac")
 val isWindows = System.getProperty("os.name").lowercase().contains("windows")
@@ -51,7 +55,23 @@ val buildComparator = Comparator<List<Int>> { a, b ->
     (0 until maxOf(a.size, b.size)).map { (a.getOrNull(it) ?: 0).compareTo(b.getOrNull(it) ?: 0) }.firstOrNull { it != 0 } ?: 0
 }
 
-fun isUsableIde(ide: File): Boolean = (ideBuild(ide) ?: 0) >= minBuild
+/** Versao major do JBR embutido na IDE (ex.: 25 de JAVA_VERSION="25.0.5.1"), ou null se nao achar. */
+fun ideJavaVersion(ide: File): Int? =
+    listOf(File(ide, "jbr/release"), File(ide, "Contents/jbr/Contents/Home/release"))
+        .firstOrNull { it.isFile }
+        ?.readText()
+        ?.let { Regex("JAVA_VERSION=\"(\\d+)").find(it)?.groupValues?.get(1)?.toIntOrNull() }
+
+/** Motivo para nao usar a IDE como SDK, ou null se ela serve. */
+fun unusableReason(ide: File): String? {
+    val build = ideBuild(ide) ?: return "nao e uma IntelliJ IDEA Ultimate"
+    if (build < minBuild) return "build $build < $minBuild"
+    val jbr = ideJavaVersion(ide)
+    if (jbr != null && jbr > javaVersion) return "JBR $jbr > Java $javaVersion do toolchain"
+    return null
+}
+
+fun isUsableIde(ide: File): Boolean = unusableReason(ide) == null
 
 /** O proprio diretorio, se for uma IDE, ou IDEs ate [depth] niveis abaixo dele (Toolbox aninha por canal/versao). */
 fun findIdes(dir: File, depth: Int): List<File> {
@@ -91,17 +111,19 @@ val localIde: File? = run {
     val explicit = providers.gradleProperty("ideaPath").orNull ?: System.getenv("IDEA_HOME")
     if (explicit != null) {
         val f = File(explicit)
-        if (isUsableIde(f)) return@run f
-        logger.warn("ideaPath/IDEA_HOME '$explicit' nao e uma IntelliJ IDEA ${minBuild}+ - procurando nos locais padrao")
+        val reason = unusableReason(f) ?: return@run f
+        logger.warn("ideaPath/IDEA_HOME '$explicit' ignorada ($reason) - procurando nos locais padrao")
     }
+    val (usable, skipped) = defaultIdeCandidates().partition(::isUsableIde)
+    skipped.filter { ideBuild(it) != null }.forEach { logger.lifecycle("IDE SDK: ignorando ${it.absolutePath} (${unusableReason(it)})") }
     // a mais nova primeiro
-    defaultIdeCandidates().filter(::isUsableIde).maxWithOrNull(compareBy(buildComparator) { ideFullBuild(it) })
+    usable.maxWithOrNull(compareBy(buildComparator) { ideFullBuild(it) })
 }
 
 logger.lifecycle(
     if (localIde != null) "IDE SDK: local ${localIde.absolutePath} (build ${ideBuild(localIde)})"
     else if (forceDownload) "IDE SDK: download IntelliJ IDEA $platformVersion (-PdownloadIde=true)"
-    else "IDE SDK: download IntelliJ IDEA $platformVersion (nenhuma instalacao local ${minBuild}+ encontrada)"
+    else "IDE SDK: download IntelliJ IDEA $platformVersion (nenhuma instalacao local ${minBuild}+ com JBR ate $javaVersion encontrada)"
 )
 
 repositories {
@@ -124,7 +146,7 @@ dependencies {
 
 java {
     toolchain {
-        languageVersion = JavaLanguageVersion.of(21)
+        languageVersion = JavaLanguageVersion.of(javaVersion)
     }
 }
 

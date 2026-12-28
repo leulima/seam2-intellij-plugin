@@ -9,7 +9,7 @@ fontes Java/Kotlin, seguindo o código existente).
 
 ## O que é
 
-Plugin para IntelliJ IDEA **Ultimate 2025.3+** que dá suporte a JBoss Seam 2.x. Foi escrito do zero sobre API
+Plugin para IntelliJ IDEA **Ultimate 2025.3+ e 2026.x** (um único `.zip`) que dá suporte a JBoss Seam 2.x. Foi escrito do zero sobre API
 pública, para substituir o plugin "JBoss Seam" da JetBrains (`com.intellij.seam`, última versão 223.7571.182,
 até a 2023.2).
 
@@ -38,12 +38,18 @@ Projeto consumidor principal: `../c4-app` (Seam 2.2, JSF/RichFaces, ~158 classes
 - Usa o IntelliJ Platform Gradle Plugin 2.x e o Gradle 9.2 (wrapper).
 - A IDE usada como SDK é resolvida em `build.gradle.kts`, nesta ordem: `-PideaPath`, `IDEA_HOME`, locais padrão
   de cada SO (instalador e Toolbox, a mais nova vence) e, por último, download da IU 2025.3 (`-PdownloadIde=true`
-  força o download). Só aceita instalação **IU** com build ≥ 253, validada pelo `product-info.json`, que fica em
+  força o download). Só aceita instalação **IU** com build ≥ 253 e JBR até o Java 21 do toolchain
+  (`jbr/release`), validada pelo `product-info.json`, que fica em
   `Contents/Resources/` no macOS e na raiz da instalação no Windows/Linux. Community não serve, porque não tem o
   plugin EL.
+- **Não compile contra a 2026.x nem suba o toolchain para Java 25.** A plataforma 263 é compilada para Java 25
+  (class version 69), e o plugin compilado assim não roda mais na 2025.3. Compilando contra a 2025.3 com Java 21,
+  o mesmo `.zip` roda nas duas. A detecção ignora sozinha as IDEs com JBR > 21, e nesta máquina isso faz o build
+  baixar a 2025.3. Valide a 2026 com o Plugin Verifier apontado para a instalação local.
 - O início do build mostra a IDE escolhida (`IDE SDK: ...`). Confira essa linha antes de investigar erros de
   classpath.
-- Se precisar de JDK explícito: `JAVA_HOME=<jdk21>` (nesta máquina, `/Library/Java/JavaVirtualMachines/graalvm-jdk-21.0.8+12.1/Contents/Home`).
+- Se precisar de JDK explícito: `JAVA_HOME=<jdk21>` (no macOS, `/Library/Java/JavaVirtualMachines/graalvm-jdk-21.0.8+12.1/Contents/Home`; no Windows,
+  `C:\Developer\Java\jdk-21.0.1-graalvm`, já configurado em `%USERPROFILE%\.gradle\gradle.properties`).
 - A JVM dos testes herda as vmoptions da IDE local. Se aparecer saída estranha de um `-javaagent` no log, ela vem
   de lá, não do plugin.
 

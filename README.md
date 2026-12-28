@@ -5,7 +5,7 @@ versões atuais da IDE. O plugin "JBoss Seam" da JetBrains (`com.intellij.seam`)
 compatível só até a 2023.2. Na 2025.x ele é binariamente incompatível: as classes do modelo JAM e da tool window
 que ele usa mudaram de assinatura ou foram removidas.
 
-- **Alvo:** IntelliJ IDEA Ultimate 2025.3+ (`since-build=253`, sem teto de versão)
+- **Alvo:** IntelliJ IDEA Ultimate 2025.3+ e 2026.x, com o mesmo `.zip` (`since-build=253`, sem teto de versão)
 - **Pacote:** `br.com.gigaspace.intellij.seam`
 - **ID do plugin:** `br.com.gigaspace.seam2`
 
@@ -69,7 +69,8 @@ primeira opção encontrada vence:
 1. `-PideaPath=<caminho>` na linha de comando, ou `ideaPath=` no `gradle.properties`
    (veja `gradle.properties.example`);
 2. variável de ambiente `IDEA_HOME`;
-3. instalações locais nos locais padrão de cada SO. Se houver mais de uma, vence a mais nova:
+3. instalações locais nos locais padrão de cada SO. Se houver mais de uma, vence a mais nova entre as que
+   têm JBR até o Java 21:
 
    | SO | Onde procura |
    |---|---|
@@ -83,7 +84,11 @@ primeira opção encontrada vence:
 
 O início do build mostra qual foi usada, por exemplo `IDE SDK: local /Applications/IntelliJ IDEA.app (build 253)`.
 Instalações Community e versões anteriores à 2025.3 são ignoradas: o Community não traz o plugin EL do qual este
-plugin depende.
+plugin depende. Também ficam de fora as IDEs com JBR mais novo que o Java 21 do toolchain, como a 2026.x (JBR 25),
+inclusive quando passadas em `ideaPath`/`IDEA_HOME`. A plataforma delas é compilada para Java 25, então o `javac` 21
+não consegue ler as classes. Compilar com JDK 25 resolveria isso, mas o plugin deixaria de rodar na 2025.3. Por isso
+o build compila contra a 2025.3 com Java 21: o bytecode resultante roda tanto na 2025.3 quanto na 2026.x. O log
+mostra cada IDE ignorada e o motivo.
 
 Exemplos de caminho explícito:
 
@@ -129,7 +134,8 @@ A partir daí, as versões novas aparecem em *Plugins › Updates* como as de qu
 ## Compatibilidade
 
 Verificado com o [IntelliJ Plugin Verifier](https://github.com/JetBrains/intellij-plugin-verifier) contra
-IU-253.28294.334 e IU-253.33813.55: **Compatible**, sem uso de API interna, depreciada ou marcada para remoção.
+IU-253.28294.334, IU-253.33813.55 (2025.3) e IU-263.9005.84 (2026): **Compatible**, sem uso de API interna,
+depreciada ou marcada para remoção.
 Para verificar contra uma versão nova da IDE, baixe o `verifier-cli-<versão>-all.jar` e aponte para a pasta da
 instalação. No macOS é a pasta `Contents` dentro do `.app`; no Windows e no Linux, a raiz da instalação:
 
