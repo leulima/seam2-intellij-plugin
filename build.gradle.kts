@@ -11,19 +11,29 @@ version = "0.2.0"
 // ---------------------------------------------------------------------------------------------
 // IDE usada como SDK para compilar/testar (macOS, Windows e Linux).
 //
-// Ordem de resolucao - a primeira que existir, for 2025.3+ (build >= 253) e tiver JBR ate o Java do
-// toolchain ($javaVersion) vence. IDEs mais novas (2026.x, JBR 25) ficam de fora: a plataforma delas
-// e compilada para Java 25, o javac 21 nao le essas classes, e compilar com JDK 25 tiraria o
-// suporte a 2025.3.
+// Ordem de resolucao - a primeira que existir, for >= minBuild e tiver JBR ate o Java do toolchain
+// ($javaVersion) vence. IDEs mais novas que o toolchain (2026.x, JBR 25) ficam de fora: a plataforma
+// delas e compilada para Java 25, o javac 21 nao le essas classes, e compilar com JDK 25 tiraria o
+// suporte as IDEs mais antigas do range.
 //   1. -PideaPath=... (ou ideaPath=... no gradle.properties)
 //   2. variavel de ambiente IDEA_HOME
 //   3. locais de instalacao padrao do SO (instalador oficial e JetBrains Toolbox)
 //   4. nenhuma encontrada (ou -PdownloadIde=true): baixa a IntelliJ IDEA $platformVersion (~1 GB,
 //      fica no cache do Gradle)
+//
+// minBuild = 233 (2023.3) fecha, sem lacuna, a partir de onde o plugin antigo "JBoss Seam" da
+// JetBrains parou (compativel ate a 2023.2 = build 232). O piso de bytecode ($bytecodeRelease)
+// precisa ser o JBR mais antigo entre minBuild e as IDEs mais novas suportadas - hoje isso e Java 17
+// (2023.3/2024.1 ainda rodam em JBR 17; 2024.2 em diante ja usa JBR 21). ISSO PRECISA SER CONFIRMADO
+// por versao: o javac/Plugin Verifier so pegam incompatibilidade de API/bytecode, nao mudanca de
+// comportamento em runtime (ex.: o com.intellij.javaee.el passou a exigir os plugins Jakarta EE
+// JSF/EJB instalados a parte entre a 2026.2 e a 2026.3 - sem erro nenhum no log, so parou de navegar).
+// Precisa testar manualmente a resolucao de EL em cada versao major do range, nao so rodar o verifier.
 // ---------------------------------------------------------------------------------------------
 val platformVersion = providers.gradleProperty("platformVersion").getOrElse("2025.3")
-val minBuild = 253
+val minBuild = 233
 val javaVersion = 21
+val bytecodeRelease = 17 // piso assumido p/ 233-241 (JBR 17) - confirmar manualmente, ver comentario acima
 
 val isMac = System.getProperty("os.name").lowercase().contains("mac")
 val isWindows = System.getProperty("os.name").lowercase().contains("windows")
@@ -148,6 +158,12 @@ java {
     toolchain {
         languageVersion = JavaLanguageVersion.of(javaVersion)
     }
+}
+
+// Gera bytecode no piso ($bytecodeRelease) em vez do toolchain ($javaVersion), pra carregar tambem no
+// JBR mais antigo suportado. javac 21 cross-compila pra --release 17 normalmente.
+tasks.withType<JavaCompile> {
+    options.release.set(bytecodeRelease)
 }
 
 intellijPlatform {

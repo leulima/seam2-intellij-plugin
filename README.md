@@ -5,7 +5,9 @@ versões atuais da IDE. O plugin "JBoss Seam" da JetBrains (`com.intellij.seam`)
 compatível só até a 2023.2. Na 2025.x ele é binariamente incompatível: as classes do modelo JAM e da tool window
 que ele usa mudaram de assinatura ou foram removidas.
 
-- **Alvo:** IntelliJ IDEA Ultimate 2025.3+ e 2026.x, com o mesmo `.zip` (`since-build=253`, sem teto de versão)
+- **Alvo:** IntelliJ IDEA Ultimate 2023.3+ e 2026.x, com o mesmo `.zip` (`since-build=233`, sem teto de versão).
+  Resolução de EL em `.xhtml` validada manualmente na 2024.2.2; as demais versões do range (2023.3, 2024.1,
+  2024.3, 2025.1, 2025.2) ainda não — ver [Limitações conhecidas](#limitações-conhecidas).
 - **Pacote:** `br.com.gigaspace.intellij.seam`
 - **ID do plugin:** `br.com.gigaspace.seam2`
 
@@ -69,8 +71,8 @@ primeira opção encontrada vence:
 1. `-PideaPath=<caminho>` na linha de comando, ou `ideaPath=` no `gradle.properties`
    (veja `gradle.properties.example`);
 2. variável de ambiente `IDEA_HOME`;
-3. instalações locais nos locais padrão de cada SO. Se houver mais de uma, vence a mais nova entre as que
-   têm JBR até o Java 21:
+3. instalações locais nos locais padrão de cada SO, com build ≥ 233. Se houver mais de uma, vence a mais nova
+   entre as que têm JBR até o Java 21:
 
    | SO | Onde procura |
    |---|---|
@@ -83,12 +85,13 @@ primeira opção encontrada vence:
    `-PdownloadIde=true`. A versão baixada pode ser trocada com `-PplatformVersion=…`.
 
 O início do build mostra qual foi usada, por exemplo `IDE SDK: local /Applications/IntelliJ IDEA.app (build 253)`.
-Instalações Community e versões anteriores à 2025.3 são ignoradas: o Community não traz o plugin EL do qual este
-plugin depende. Também ficam de fora as IDEs com JBR mais novo que o Java 21 do toolchain, como a 2026.x (JBR 25),
-inclusive quando passadas em `ideaPath`/`IDEA_HOME`. A plataforma delas é compilada para Java 25, então o `javac` 21
-não consegue ler as classes. Compilar com JDK 25 resolveria isso, mas o plugin deixaria de rodar na 2025.3. Por isso
-o build compila contra a 2025.3 com Java 21: o bytecode resultante roda tanto na 2025.3 quanto na 2026.x. O log
-mostra cada IDE ignorada e o motivo.
+Instalações Community e versões anteriores à 2023.3 (build 233) são ignoradas: o Community não traz o plugin EL
+do qual este plugin depende. Também ficam de fora as IDEs com JBR mais novo que o Java 21 do toolchain, como a
+2026.x (JBR 25), inclusive quando passadas em `ideaPath`/`IDEA_HOME`. A plataforma delas é compilada para Java 25,
+então o `javac` 21 não consegue ler as classes. Compilar com JDK 25 resolveria isso, mas o plugin deixaria de
+rodar nas versões mais antigas do range. Por isso o build compila contra a 2025.3 (download padrão) com Java 21,
+gerando bytecode no release 17 (`--release 17`, piso assumido para 2023.3/2024.1, que ainda rodam em JBR 17): o
+mesmo `.zip` roda do piso do range até a 2026.x. O log mostra cada IDE ignorada e o motivo.
 
 Exemplos de caminho explícito:
 
@@ -134,8 +137,11 @@ A partir daí, as versões novas aparecem em *Plugins › Updates* como as de qu
 ## Compatibilidade
 
 Verificado com o [IntelliJ Plugin Verifier](https://github.com/JetBrains/intellij-plugin-verifier) contra
-IU-253.28294.334, IU-253.33813.55 (2025.3) e IU-263.9005.84 (2026): **Compatible**, sem uso de API interna,
-depreciada ou marcada para remoção.
+IU-253.28294.334, IU-253.33813.55 (2025.3), IU-263.9005.84 (2026.3) e, nesta branch, também IU-231.9392.1 (2023.1,
+abaixo do próprio `minBuild=233` mas útil como piso de sanidade): **Compatible** nos quatro casos, sem uso de API
+interna, depreciada ou marcada para remoção. **Isso cobre só compatibilidade de API/bytecode** - não substitui o
+teste manual de EL em `.xhtml` por versão (ver [Limitações conhecidas](#limitações-conhecidas)), já que o
+verifier não pega mudança de comportamento em runtime.
 Para verificar contra uma versão nova da IDE, baixe o `verifier-cli-<versão>-all.jar` e aponte para a pasta da
 instalação. No macOS é a pasta `Contents` dentro do `.app`; no Windows e no Linux, a raiz da instalação:
 
@@ -179,3 +185,8 @@ Testes em `src/test/java/br/com/gigaspace/intellij/seam/SeamPluginTest.java`, co
 - As funções EL do Seam (`s:hasRole(...)`) não são declaradas, então a validação de EL pode marcá-las nos `.page.xml`.
 - Sem validação de `components.xml` (atributos/propriedades) e sem editor gráfico de `pages.xml`/pageflow.
 - `@In("nome")` ainda não navega até o componente correspondente.
+- O range 233-252 compila, passa nos testes e foi verificado com o Plugin Verifier. A resolução de EL em
+  `.xhtml` foi testada manualmente e confirmada na 2024.2.2 (build 242); ainda falta testar nas demais versões
+  major do intervalo (2023.3, 2024.1, 2024.3, 2025.1, 2025.2). Já aconteceu de uma versão quebrar esse fluxo
+  silenciosamente sem nenhum erro no log (ver `com.intellij.javaee.el` no `CLAUDE.md`) - o verifier não pega
+  esse tipo de regressão de comportamento, só incompatibilidade de API/bytecode.
