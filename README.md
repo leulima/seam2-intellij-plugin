@@ -6,9 +6,8 @@ compatível só até a 2023.2. Na 2025.x ele é binariamente incompatível: as c
 que ele usa mudaram de assinatura ou foram removidas.
 
 - **Alvo:** IntelliJ IDEA Ultimate 2023.3+ e 2026.x, com o mesmo `.zip` (`since-build=233`, sem teto de versão).
-  **Nesta branch** (`compat-2023.3-2025.2`): compila e passa nos testes contra o range completo, mas a resolução
-  de EL em `.xhtml` ainda não foi testada manualmente em cada versão major entre 2023.3 e 2025.2 — ver
-  [Limitações conhecidas](#limitações-conhecidas).
+  Resolução de EL em `.xhtml` validada manualmente na 2024.2.2; as demais versões do range (2023.3, 2024.1,
+  2024.3, 2025.1, 2025.2) ainda não — ver [Limitações conhecidas](#limitações-conhecidas).
 - **Pacote:** `br.com.gigaspace.intellij.seam`
 - **ID do plugin:** `br.com.gigaspace.seam2`
 
@@ -186,8 +185,8 @@ Testes em `src/test/java/br/com/gigaspace/intellij/seam/SeamPluginTest.java`, co
 - As funções EL do Seam (`s:hasRole(...)`) não são declaradas, então a validação de EL pode marcá-las nos `.page.xml`.
 - Sem validação de `components.xml` (atributos/propriedades) e sem editor gráfico de `pages.xml`/pageflow.
 - `@In("nome")` ainda não navega até o componente correspondente.
-- (branch `compat-2023.3-2025.2`) O range 233-252 compila, passa nos testes e foi verificado com o Plugin
-  Verifier, mas a resolução de EL em `.xhtml` ainda não foi testada manualmente em instalações reais de cada
-  versão major do intervalo (2023.3, 2024.1, 2024.2, 2024.3, 2025.1, 2025.2). Já aconteceu de uma versão quebrar
-  esse fluxo silenciosamente sem nenhum erro no log (ver `com.intellij.javaee.el` no `CLAUDE.md`) - o verifier
-  não pega esse tipo de regressão de comportamento, só incompatibilidade de API/bytecode.
+- O range 233-252 compila, passa nos testes e foi verificado com o Plugin Verifier. A resolução de EL em
+  `.xhtml` foi testada manualmente e confirmada na 2024.2.2 (build 242); ainda falta testar nas demais versões
+  major do intervalo (2023.3, 2024.1, 2024.3, 2025.1, 2025.2). Já aconteceu de uma versão quebrar esse fluxo
+  silenciosamente sem nenhum erro no log (ver `com.intellij.javaee.el` no `CLAUDE.md`) - o verifier não pega
+  esse tipo de regressão de comportamento, só incompatibilidade de API/bytecode.

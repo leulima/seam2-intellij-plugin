@@ -14,14 +14,15 @@ Seam 2.x. Foi escrito do zero sobre API pública, para substituir o plugin "JBos
 (`com.intellij.seam`, última versão 223.7571.182, até a 2023.2 = build 232) — `minBuild = 233` fecha essa lacuna
 sem sobreposição.
 
-**Branch `compat-2023.3-2025.2`**: estende o alvo de 2025.3+ pra 233+. Compila, os testes passam, e o Plugin
-Verifier deu `Compatible` tanto contra uma IntelliJ IDEA 2023.1 local (build 231, abaixo do `minBuild=233` mas
-da mesma geração de JBR - útil como piso de sanidade) quanto contra a 2026.3 (bytecode `--release 17`, já que
-2023.3/2024.1 ainda rodam em JBR 17, confirmado via `jbr/release` dessa mesma instalação 2023.1). **Falta validar
-manualmente a resolução de EL em instalações reais de cada versão major do range (233, 241, 242, 243, 251, 252)**
-— o Plugin Verifier só pega incompatibilidade de API/bytecode, não mudança de comportamento em runtime (foi assim
-que passou despercebido, entre a 2026.2 e a 2026.3, que o `com.intellij.javaee.el` passou a exigir os plugins
-Jakarta EE JSF/EJB instalados à parte pra resolver EL em `.xhtml` — sem erro nenhum no log, só parou de navegar).
+Estende o alvo de 2025.3+ pra 233+ (era limitado à branch `compat-2023.3-2025.2`, já mesclada à `main`). Compila,
+os testes passam, e o Plugin Verifier deu `Compatible` tanto contra uma IntelliJ IDEA 2023.1 local (build 231,
+abaixo do `minBuild=233` mas da mesma geração de JBR - útil como piso de sanidade) quanto contra a 2026.3
+(bytecode `--release 17`, já que 2023.3/2024.1 ainda rodam em JBR 17, confirmado via `jbr/release` dessa mesma
+instalação 2023.1). **Validado manualmente (Ctrl+clique/autocomplete de EL em `.xhtml`) na 2024.2.2 (build 242).**
+**Ainda falta validar manualmente nas demais versões major do range (233, 241, 243, 251, 252)** — o Plugin
+Verifier só pega incompatibilidade de API/bytecode, não mudança de comportamento em runtime (foi assim que passou
+despercebido, entre a 2026.2 e a 2026.3, que o `com.intellij.javaee.el` passou a exigir os plugins Jakarta EE
+JSF/EJB instalados à parte pra resolver EL em `.xhtml` — sem erro nenhum no log, só parou de navegar).
 
 **Não decompile nem copie código do plugin antigo.** Ele é proprietário da JetBrains, e além disso é
 binariamente incompatível com a 2025.x: o Plugin Verifier mostrou `NoSuchMethodError` nos construtores do modelo
@@ -130,8 +131,8 @@ Regras de nome do Seam implementadas no modelo:
 - Sem validação de `components.xml` e sem editor de `pages.xml`/pageflow.
 - `@In("nome")` não navega até o componente.
 - Componentes duplicados com tipos diferentes: só o primeiro é exposto.
-- (branch `compat-2023.3-2025.2`) Testar manualmente Ctrl+clique/autocomplete de EL em instalações reais de
-  2023.3, 2024.1, 2024.2, 2024.3, 2025.1 e 2025.2 antes de considerar o range fechado — ver nota em "O que é".
+- Testar manualmente Ctrl+clique/autocomplete de EL em instalações reais de 2023.3, 2024.1, 2024.3, 2025.1 e
+  2025.2 (2024.2 já confirmado) antes de considerar o range 233+ fechado — ver nota em "O que é".
 
 ## Git
 
